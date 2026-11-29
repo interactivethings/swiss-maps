@@ -3,6 +3,7 @@ packages:
   - "website"
 
 allowBuilds:
+  better-sqlite3: false
   msgpackr-extract: false
   sharp: false
 
