@@ -90,6 +90,32 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     const inputFiles = [...shapes].map((shape) => `${shape}.shp`).join(" ");
 
+    // SVG: identify each feature by its official BFS number, as a data-* attribute
+    // named after the number type, e.g. <path data-ktnr="1"> for Zürich.
+    // Districts and municipalities also carry the KTNR of their canton.
+    // Names are left out on purpose (multilingual, e.g. "Bern / Berne").
+    const svgIdFields: Partial<Record<Shape, string>> = {
+      cantons: "KTNR",
+      districts: "BZNR",
+      municipalities: "GDENR",
+      lakes: "SEENR",
+    };
+    const svgIdCommands: string[] = [];
+    const svgDataFields = new Set<string>();
+    if (format === "svg") {
+      for (const shape of shapes) {
+        const field = svgIdFields[shape];
+        if (!field) continue;
+        svgIdCommands.push(`-each '${field}=id' target=${shape}`);
+        svgDataFields.add(field);
+        if (shape === "districts" || shape === "municipalities") {
+          svgDataFields.add("KTNR");
+        }
+      }
+    }
+    // Mapshaper aborts if a listed field exists in none of the layers, so only list what was added.
+    const svgDataOption = svgDataFields.size > 0 ? ` svg-data=${[...svgDataFields].join(",")}` : "";
+
     const commands = [
       `-i ${inputFiles} combine-files string-fields=*`,
       query.simplify ? `-simplify ${query.simplify} keep-shapes` : "",
@@ -98,7 +124,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       // svg coloring, otherwise is all bblack
       shapes.has("cantons") ? `-style fill='#e6e6e6' stroke='#999' target='cantons'` : "",
       shapes.has("lakes") ? `-style fill='#a1d0f7' target='lakes'` : "",
-      `-o output.${format} format=${format} target=*`,
+      ...svgIdCommands,
+      `-o output.${format} format=${format} target=*${svgDataOption}`,
     ].join("\n");
 
     console.log("### Mapshaper commands ###");
