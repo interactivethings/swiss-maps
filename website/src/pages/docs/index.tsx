@@ -17,9 +17,10 @@ const API_PARAMETERS = [
   },
   {
     name: "projection",
-    description: "Map projection",
-    value: ["wgs84", "somerc"],
-    defaultValue: "somerc",
+    description:
+      "Map projection for topojson. wgs84: longitude/latitude. cartesian (alias somerc): Swiss oblique Mercator, scaled to width/height in pixels if given. SVG output is always cartesian.",
+    value: ["wgs84", "cartesian"],
+    defaultValue: "wgs84",
   },
   {
     name: "shapes",
@@ -47,15 +48,16 @@ const API_PARAMETERS = [
   },
   {
     name: "width",
-    description: "SVG export width",
+    description: "Output width in pixels (svg, or topojson with projection=cartesian)",
     value: "number",
-    defaultValue: "900",
+    defaultValue: "800 for svg, unscaled for topojson",
   },
   {
     name: "height",
-    description: "SVG export height",
+    description:
+      "Output height in pixels (svg, or topojson with projection=cartesian). With width, the map is fitted and centered in width × height.",
     value: "number",
-    defaultValue: "600",
+    defaultValue: "derived from width",
   },
 ];
 

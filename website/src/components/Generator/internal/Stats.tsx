@@ -38,12 +38,30 @@ function Stats(props: Props) {
   });
 
   const { data: topoData } = useQuery({
-    queryKey: ["stat", "topojson", options.year, options.simplify, ...options.shapes],
+    queryKey: [
+      "stat",
+      "topojson",
+      options.year,
+      options.simplify,
+      options.projection,
+      options.dimensions.width,
+      options.dimensions.height,
+      ...options.shapes,
+    ],
     queryFn: () => fetch(downloadUrl({ ...options, format: "topojson" }, "v0")).then((res) => res.text()),
   });
 
   const { data: svgData } = useQuery({
-    queryKey: ["stat", "svg", options.year, options.simplify, ...options.shapes],
+    queryKey: [
+      "stat",
+      "svg",
+      options.year,
+      options.simplify,
+      options.projection,
+      options.dimensions.width,
+      options.dimensions.height,
+      ...options.shapes,
+    ],
     queryFn: () => fetch(downloadUrl({ ...options, format: "svg" }, "v0")).then((res) => res.text()),
   });
 

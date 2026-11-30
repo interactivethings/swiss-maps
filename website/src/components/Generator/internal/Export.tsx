@@ -1,7 +1,7 @@
 import * as MUI from "@mui/material";
 import { styled } from "@mui/material/styles";
 import * as React from "react";
-import { Download } from "react-feather";
+import { Download, Info } from "react-feather";
 
 import { downloadUrl } from "@/shared";
 
@@ -59,18 +59,37 @@ function Export(props: Props) {
         TopoJSON
       </MUI.Button>
 
+      <MUI.Tooltip
+        arrow
+        title={
+          state.options.projection === "wgs84"
+            ? "SVG needs flat x/y coordinates, so SVG maps are always projected to Swiss oblique Mercator / Cartesian."
+            : ""
+        }
+      >
+        <MUI.Button
+          size="large"
+          variant="contained"
+          color="primary"
+          href={downloadUrl({ ...state.options, format: "svg" }, "v0")}
+          startIcon={<Download />}
+          endIcon={
+            state.options.projection === "wgs84" ? (
+              <Info size={16} aria-hidden />
+            ) : undefined
+          }
+        >
+          SVG
+        </MUI.Button>
+      </MUI.Tooltip>
+
       <MUI.Button
-        disabled={state.options.projection !== "cartesian"}
         size="large"
         variant="contained"
         color="primary"
-        href={downloadUrl({ ...state.options, format: "svg" }, "v0")}
         startIcon={<Download />}
+        onClick={exportCanvas}
       >
-        SVG
-      </MUI.Button>
-
-      <MUI.Button size="large" variant="contained" color="primary" startIcon={<Download />} onClick={exportCanvas}>
         PNG
       </MUI.Button>
     </Root>
