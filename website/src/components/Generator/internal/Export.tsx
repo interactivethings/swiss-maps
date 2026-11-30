@@ -73,23 +73,13 @@ function Export(props: Props) {
           color="primary"
           href={downloadUrl({ ...state.options, format: "svg" }, "v0")}
           startIcon={<Download />}
-          endIcon={
-            state.options.projection === "wgs84" ? (
-              <Info size={16} aria-hidden />
-            ) : undefined
-          }
+          endIcon={state.options.projection === "wgs84" ? <Info size={16} aria-hidden /> : undefined}
         >
           SVG
         </MUI.Button>
       </MUI.Tooltip>
 
-      <MUI.Button
-        size="large"
-        variant="contained"
-        color="primary"
-        startIcon={<Download />}
-        onClick={exportCanvas}
-      >
+      <MUI.Button size="large" variant="contained" color="primary" startIcon={<Download />} onClick={exportCanvas}>
         PNG
       </MUI.Button>
     </Root>
