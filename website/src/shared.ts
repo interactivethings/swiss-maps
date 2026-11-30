@@ -36,11 +36,12 @@ export const defaultOptions: Options = {
  * to render the map in the browser.
  */
 export function previewSourceUrl(options: Options, version = "generate"): string {
-  const { projection, year, shapes, simplify } = options;
+  const { year, shapes, simplify } = options;
 
   return `/api/${version}?${qs.encode({
     format: "topojson",
-    projection,
+    // The preview renders longitude/latitude, regardless of the selected projection
+    projection: "wgs84",
     year,
     simplify: `${100 - simplify}%`,
     shapes: [...shapes.values()].join(","),

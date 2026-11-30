@@ -41,7 +41,18 @@ const Query = t.type({
   shapes: t.union([t.undefined, t.string]),
   simplify: t.union([t.undefined, t.string]),
   download: t.union([t.undefined, t.string]),
+  // "somerc" is accepted as an alias of "cartesian" (it is what the docs used to list)
+  projection: t.union([t.undefined, t.literal("wgs84"), t.literal("cartesian"), t.literal("somerc")]),
+  width: t.union([t.undefined, t.string]),
+  height: t.union([t.undefined, t.string]),
 });
+
+/** Parses a pixel dimension; undefined if absent, null if invalid. */
+function parseDimension(value: string | undefined): number | undefined | null {
+  if (value === undefined || value === "") return undefined;
+  const n = Number(value);
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   try {
@@ -74,6 +85,27 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
     });
     const { format, year, shapes } = options;
+
+    // "cartesian" projects to Swiss oblique Mercator (somerc) and, with width/height,
+    // scales coordinates to pixels (y pointing down) so they can be drawn as-is.
+    // SVG is always projected: it needs flat x/y coordinates, not longitude/latitude.
+    // TopoJSON defaults to WGS 84.
+    const projection =
+      format === "svg" || query.projection === "somerc" || query.projection === "cartesian" ? "cartesian" : "wgs84";
+
+    const width = parseDimension(query.width);
+    const height = parseDimension(query.height);
+    if (width === null || height === null) {
+      res.setHeader("Content-Type", "text/plain");
+      res.status(400).send("width and height must be positive integers");
+      return;
+    }
+
+    // SVG is always in pixels. WGS 84 TopoJSON stays in degrees, so width/height don't apply.
+    const sizeOptions =
+      format === "svg" || projection === "cartesian"
+        ? [width && `width=${width}`, height && `height=${height}`].filter(Boolean).join(" ")
+        : "";
 
     const input = await (async () => {
       const props = [...shapes].flatMap((shape) => {
@@ -120,12 +152,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       `-i ${inputFiles} combine-files string-fields=*`,
       query.simplify ? `-simplify ${query.simplify} keep-shapes` : "",
       "-clean",
-      `-proj ${format === "topojson" ? "wgs84" : "somerc"}`,
+      `-proj ${projection === "wgs84" ? "wgs84" : "somerc"}`,
       // svg coloring, otherwise is all bblack
       shapes.has("cantons") ? `-style fill='#e6e6e6' stroke='#999' target='cantons'` : "",
       shapes.has("lakes") ? `-style fill='#a1d0f7' target='lakes'` : "",
       ...svgIdCommands,
-      `-o output.${format} format=${format} target=*${svgDataOption}`,
+      `-o output.${format} format=${format} target=*${sizeOptions ? ` ${sizeOptions}` : ""}${svgDataOption}`,
     ].join("\n");
 
     console.log("### Mapshaper commands ###");
